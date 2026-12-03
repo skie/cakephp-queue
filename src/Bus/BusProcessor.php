@@ -73,10 +73,31 @@ final class BusProcessor implements InteropProcessor
     }
 
     /**
+     * Remove the terminal-handling marker from a transport message.
+     *
+     * The marker is per-delivery control state: it must not survive a retry
+     * clone or a redelivered message, otherwise a later pre-terminal failure
+     * would be mistaken for a post-terminal one.
+     *
+     * @param \Interop\Queue\Message $message Transport message.
+     * @return void
+     */
+    public static function clearNoRequeueMarker(QueueMessage $message): void
+    {
+        $properties = $message->getProperties();
+        if (array_key_exists(self::NO_REQUEUE_PROPERTY, $properties)) {
+            unset($properties[self::NO_REQUEUE_PROPERTY]);
+            $message->setProperties($properties);
+        }
+    }
+
+    /**
      * @inheritDoc
      */
     public function process(QueueMessage $message, Context $context): string|object
     {
+        static::clearNoRequeueMarker($message);
+
         $body = json_decode($message->getBody(), true);
         if (!is_array($body)) {
             $body = [];

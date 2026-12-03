@@ -62,6 +62,25 @@ class Message implements JsonSerializable
     }
 
     /**
+     * Re-read the transport body into the parsed cache.
+     *
+     * A `Processor.message.seen` listener may rewrite the raw queue message
+     * (for example to normalize a legacy payload) after this message was
+     * constructed. Call this after dispatching `seen` so callable resolution
+     * and job arguments observe the rewritten body.
+     *
+     * @return void
+     */
+    public function refreshParsedBody(): void
+    {
+        $parsed = json_decode($this->originalMessage->getBody(), true);
+        $this->parsedBody = is_array($parsed) ? $parsed : [];
+        $this->callable = null;
+        $this->dto = null;
+        $this->dtoHydratedAs = null;
+    }
+
+    /**
      * Get the queue context.
      *
      * @return \Interop\Queue\Context

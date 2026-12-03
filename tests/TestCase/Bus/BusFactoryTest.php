@@ -108,6 +108,30 @@ class BusFactoryTest extends TestCase
         $this->assertInstanceOf(MessageBus::class, $bus);
     }
 
+    public function testConsumeBusIgnoresNonPublicEventManager(): void
+    {
+        QueueManager::setConfig('bus-a', ['url' => 'null:']);
+
+        $processor = new class implements InteropProcessor {
+            public function process(QueueMessage $message, Context $context): string
+            {
+                return InteropProcessor::ACK;
+            }
+
+            protected function getEventManager()
+            {
+                throw new RuntimeException('Must not be called.');
+            }
+        };
+
+        $bus = BusFactory::consumeBus(
+            'bus-a',
+            ['processor' => $processor, 'listener' => new RecordingListener()],
+        );
+
+        $this->assertInstanceOf(MessageBus::class, $bus);
+    }
+
     public function testResetAll(): void
     {
         QueueManager::setConfig('bus-a', ['url' => 'null:']);

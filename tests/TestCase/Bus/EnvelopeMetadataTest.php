@@ -281,6 +281,18 @@ class EnvelopeMetadataTest extends TestCase
         $this->assertSame($expected, (string)json_encode($parsedMessage->getArrayCopy()));
     }
 
+    public function testFromTransportBodyFallsBackToLegacyArgs(): void
+    {
+        $envelope = Envelope::fromTransportBody([
+            'class' => ['App\\Job\\ExampleJob', 'execute'],
+            'args' => [['id' => 1]],
+        ]);
+
+        $parsedMessage = $envelope->getMessage();
+        $this->assertInstanceOf(ArrayObject::class, $parsedMessage);
+        $this->assertSame(['id' => 1], $parsedMessage->getArrayCopy());
+    }
+
     protected function jobMessage(): Message
     {
         $context = (new NullConnectionFactory())->createContext();

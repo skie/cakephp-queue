@@ -304,8 +304,7 @@ envelope validation):
 ## Failed jobs
 
 Envelopes that exhaust their retries land in `queue_failed_jobs` with the
-`metadata` column copied whole, stamps included. No migration is needed to
-keep transport bookkeeping on failed rows.
+`metadata` column copied whole, stamps included.
 
 ## Shipped middleware reference
 

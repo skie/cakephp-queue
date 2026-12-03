@@ -426,6 +426,47 @@ class BusProcessorTest extends TestCase
         return new MessageBus([new HandlerMiddleware()]);
     }
 
+    public function testStaleNoRequeueMarkerDoesNotLeakIntoNextDelivery(): void
+    {
+        $bus = new MessageBus([
+            new CallbackMiddleware(
+                static function (Envelope $envelope, BusStackInterface $stack): Envelope {
+                    throw new RuntimeException('Pre-terminal failure.');
+                },
+            ),
+        ]);
+        $processor = new BusProcessor($bus);
+        $message = $this->queueMessage(LogToDebugJob::class);
+        $message->setProperty(BusProcessor::NO_REQUEUE_PROPERTY, true);
+
+        $result = $processor->process($message, $this->context());
+
+        $this->assertInstanceOf(Result::class, $result);
+        $this->assertEquals(InteropProcessor::REQUEUE, $result);
+    }
+
+    public function testSuccessListenerExceptionBubblesInsteadOfRequeue(): void
+    {
+        $handler = new HandlerMiddleware();
+        $handler->getEventManager()->on(
+            'Processor.message.success',
+            static function (): void {
+                throw new RuntimeException('Listener failure.');
+            },
+        );
+        $processor = new BusProcessor(new MessageBus([$handler]));
+        $message = $this->queueMessage(LogToDebugJob::class);
+
+        try {
+            $processor->process($message, $this->context());
+            $this->fail('Success listener exceptions must bubble instead of becoming requeue.');
+        } catch (RuntimeException $runtimeException) {
+            $this->assertSame('Listener failure.', $runtimeException->getMessage());
+        }
+
+        $this->assertNull($message->getProperty('jobException'));
+    }
+
     /**
      * @param class-string|string $class
      */

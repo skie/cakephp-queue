@@ -68,6 +68,7 @@ trait JobExecutionTrait
         $this->dispatchJobEvent('Processor.message.seen', [
             'queueMessage' => $jobMessage->getOriginalMessage(),
         ]);
+        $jobMessage->refreshParsedBody();
 
         try {
             $jobMessage->getCallable();

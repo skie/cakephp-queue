@@ -182,8 +182,12 @@ class BusFactory
             }
         } else {
             $terminal = new ProcessorAdapterMiddleware($processor);
-            if ($listener instanceof EventListenerInterface && method_exists($processor, 'getEventManager')) {
-                $events = $processor->getEventManager();
+            if ($listener instanceof EventListenerInterface && is_callable([$processor, 'getEventManager'])) {
+                try {
+                    $events = $processor->getEventManager();
+                } catch (Throwable) {
+                    $events = null;
+                }
                 if ($events instanceof EventManagerInterface) {
                     $events->on($listener);
                 }

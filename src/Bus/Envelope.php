@@ -376,7 +376,11 @@ final class Envelope
     {
         $types = self::resolveStampTypes($stampTypes);
 
-        $data = $body['data'] ?? [];
+        if (array_key_exists('data', $body)) {
+            $data = $body['data'];
+        } else {
+            $data = $body['args'][0] ?? [];
+        }
         if (!is_array($data)) {
             $data = [];
         }

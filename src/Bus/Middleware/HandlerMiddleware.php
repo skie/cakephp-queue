@@ -28,6 +28,7 @@ use Cake\Queue\Job\Message;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
+use Throwable;
 
 /**
  * Terminal consume middleware: resolves the job callable and invokes it.
@@ -60,7 +61,15 @@ final class HandlerMiddleware implements BusMiddlewareInterface
             throw new RuntimeException('HandlerMiddleware requires a JobMessageStamp.');
         }
 
-        return $this->handled($envelope, $jobMessage, $this->runJob($jobMessage));
+        try {
+            $result = $this->runJob($jobMessage);
+        } catch (Throwable $throwable) {
+            $jobMessage->getOriginalMessage()->setProperty(BusProcessor::NO_REQUEUE_PROPERTY, true);
+
+            throw $throwable;
+        }
+
+        return $this->handled($envelope, $jobMessage, $result);
     }
 
     /**

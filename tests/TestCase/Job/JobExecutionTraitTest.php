@@ -111,6 +111,33 @@ class JobExecutionTraitTest extends TestCase
         };
     }
 
+    public function testSeenListenerRewriteIsVisibleToHandler(): void
+    {
+        $host = $this->host();
+        $host->getEventManager()->on(
+            'Processor.message.seen',
+            static function ($event): void {
+                /** @var \Interop\Queue\Message $queueMessage */
+                $queueMessage = $event->getData('queueMessage');
+                $queueMessage->setBody((string)json_encode([
+                    'class' => [LogToDebugJob::class, 'execute'],
+                    'data' => [],
+                ]));
+            },
+        );
+
+        $context = (new NullConnectionFactory())->createContext();
+        $body = (string)json_encode([
+            'class' => ['NotARealJob', 'execute'],
+            'data' => [],
+        ]);
+        $message = new Message(new NullMessage($body), $context);
+
+        $result = $host->runJob($message);
+
+        $this->assertSame(Processor::ACK, $result);
+    }
+
     protected function jobMessage(string $class): Message
     {
         $context = (new NullConnectionFactory())->createContext();
