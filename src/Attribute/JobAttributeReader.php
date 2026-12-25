@@ -273,7 +273,12 @@ class JobAttributeReader
             return [];
         }
 
-        $hierarchy = array_reverse(array_values(class_parents($class)));
+        $parents = class_parents($class);
+        if ($parents === false) {
+            return [$class];
+        }
+
+        $hierarchy = array_reverse(array_values($parents));
         $hierarchy[] = $class;
 
         return $hierarchy;
